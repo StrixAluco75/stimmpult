@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stimmpult</title>
+<meta name="theme-color" content="#1D272C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stimmpult">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --panel:#C5CACD; --strip:#E4E7E9; --well:#CDD2D5; --ink:#1D272C; --sub:#525F66; --line:#A3ACB1;
+  --btn:#F3F5F6; --v1:#2D5A87; --v2:#39744A; --v3:#8F6510; --v4:#A33B37; --on-vc:#FFFFFF;
+  --ok:#2F6B40; --mid:#8F6510; --far:#A33B37;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A2024; --strip:#252C31; --well:#14191C; --ink:#E3E7E9; --sub:#98A4AA; --line:#3B454B;
+    --btn:#2F383E; --v1:#72A1D0; --v2:#76B687; --v3:#E2B252; --v4:#E47A74; --on-vc:#14191C;
+    --ok:#76B687; --mid:#E2B252; --far:#E47A74; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A2024; --strip:#252C31; --well:#14191C; --ink:#E3E7E9; --sub:#98A4AA; --line:#3B454B;
+  --btn:#2F383E; --v1:#72A1D0; --v2:#76B687; --v3:#E2B252; --v4:#E47A74; --on-vc:#14191C;
+  --ok:#76B687; --mid:#E2B252; --far:#E47A74; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--ink);font:400 1rem/1.45 Barlow,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:18px 14px 40px}
+header h1{font:700 2.4rem/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 .3rem;letter-spacing:.01em}
+header p{margin:0 0 1rem;color:var(--sub);max-width:62ch}
+.deck{background:var(--strip);border-radius:6px;padding:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-bottom:10px}
+.field label{display:block;font-size:.82rem;color:var(--sub);margin-bottom:3px}
+.field.grow{flex:1 1 180px}
+select{font:inherit;font-size:.95rem;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:.3rem .35rem;min-height:36px;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--ink);min-height:36px}
+.btn{font:600 1rem/1.1 "Barlow Condensed","Arial Narrow",sans-serif;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:.5rem .8rem;min-height:38px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--strip);border-color:var(--ink);min-width:118px;font-size:1.1rem}
+.btn[aria-pressed="true"].toggle{background:var(--ink);color:var(--strip)}
+:focus-visible{outline:3px solid var(--v1);outline-offset:2px}
+.sep{flex:0 0 1px;align-self:stretch;background:var(--line)}
+
+.console{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.strip{background:var(--strip);border-radius:6px;padding:10px 8px 12px;border-top:6px solid var(--vc);display:flex;flex-direction:column;gap:8px;transition:opacity .15s}
+.strip.muted{opacity:.5}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.shead h2{font:700 1.15rem/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+.sbtns{display:flex;gap:4px}
+.sb{font:600 .85rem/1 "Barlow Condensed","Arial Narrow",sans-serif;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:.3rem .45rem;min-height:30px;cursor:pointer}
+.sb[aria-pressed="true"]{background:var(--vc);color:var(--on-vc);border-color:var(--vc)}
+.strip select{width:100%}
+.faders{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.fcol{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.flabel{font:600 .85rem/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--sub)}
+.ro{font:600 1.05rem/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.fader{position:relative;height:240px;width:100%;max-width:62px;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;border-radius:4px}
+.fader .track{position:absolute;left:62%;top:14px;bottom:14px;width:6px;margin-left:-3px;background:var(--well);border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.fader .scale{position:absolute;top:14px;bottom:14px;left:0;right:0;pointer-events:none}
+.fader .tick{position:absolute;left:calc(62% - 11px);width:22px;height:1px;background:var(--line)}
+.fader .tick.zero{height:2px;background:var(--ink);left:calc(62% - 14px);width:28px}
+.fader .tl{position:absolute;left:0;width:calc(62% - 14px);text-align:right;font:500 .68rem/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--sub);transform:translateY(50%)}
+.fader .cap{position:absolute;left:62%;width:30px;height:24px;margin-left:-15px;bottom:calc(14px + var(--p,0.5) * (100% - 28px) - 12px);background:var(--vc);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25)}
+.fader .cap::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;background:var(--on-vc);opacity:.85}
+.fader:focus-visible{outline:none}
+.fader:focus-visible .cap{outline:3px solid var(--ink);outline-offset:2px}
+body.learn .fader{outline:1px dashed var(--line)}
+.fader.learning{outline:2px solid var(--v3)!important}
+
+.fine{display:flex;gap:4px;justify-content:flex-end}
+.fine .sb{flex:0 1 auto;min-width:32px}
+.info{font-size:.84rem;line-height:1.35;border-top:1px solid var(--line);padding-top:6px;min-height:5.6em;font-variant-numeric:tabular-nums}
+.info .iv{font-weight:600}
+.dev.ok{color:var(--ok)} .dev.mid{color:var(--mid)} .dev.far{color:var(--far)}
+.info .hz{color:var(--sub)}
+body.quiz .info>*{visibility:hidden}
+body.quiz .info::before{content:"verdeckt";color:var(--sub);font-style:italic}
+
+.status{min-height:1.5em;margin:.2rem 0 1rem;color:var(--sub);max-width:75ch}
+.status.hot{color:var(--ink);font-weight:600}
+details.help{background:var(--strip);border-radius:6px;padding:10px 14px}
+details.help summary{cursor:pointer;font:700 1.1rem "Barlow Condensed","Arial Narrow",sans-serif}
+details.help p,details.help li{max-width:72ch}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:.4rem 0 .8rem}
+th,td{padding:.25rem .8rem .25rem 0;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sub)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:600px){
+  header h1{font-size:2rem}
+  .console{gap:5px}
+  .strip{padding:8px 4px 10px;gap:6px}
+  .shead{justify-content:center}
+  .shead h2{font-size:1rem;width:100%;text-align:center}
+  .sb{padding:.25rem .3rem;font-size:.78rem}
+  .fader{height:210px}
+  .fader .tl{display:none}
+  .fader .track,.fader .cap{left:50%}
+  .fader .tick{left:calc(50% - 10px);width:20px}
+  .fader .tick.zero{left:calc(50% - 13px);width:26px}
+  .fader .cap{width:26px;margin-left:-13px}
+  .flabel{font-size:.72rem}
+  .ro{font-size:.88rem}
+  .info{font-size:.72rem}
+  .fine{justify-content:center}
+  .fine .sb{min-width:26px}
+  .strip select{font-size:.85rem}
+}
+@media (prefers-reduced-motion:reduce){.strip{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Stimmpult</h1>
+    <p>Vier Haltetöne, jeder einzeln in Dynamik und Intonation regelbar. Zum Hören, wie Balance und Stimmung einen Akkord verändern.</p>
+  </header>
+
+  <div class="deck">
+    <button id="play" class="btn primary" aria-pressed="false">▶ Starten</button>
+    <div class="field"><label for="timbre">Klang</label><select id="timbre"></select></div>
+    <div class="field"><label for="ref">Stimmton a¹</label><select id="ref"></select></div>
+    <div class="field grow"><label for="master">Gesamtlautstärke: <output id="masterOut"></output></label><input type="range" id="master" min="-30" max="0" step="1"></div>
+  </div>
+
+  <div class="deck">
+    <div class="field"><label for="root">Grundton</label><select id="root"></select></div>
+    <div class="field"><label for="chord">Akkord</label><select id="chord"></select></div>
+    <button id="setChord" class="btn">Akkord setzen</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="equal" class="btn">Alle gleichstufig</button>
+    <button id="just" class="btn">Rein stimmen zur tiefsten Stimme</button>
+  </div>
+
+  <div class="console" id="console"></div>
+
+  <div class="deck">
+    <button id="quiz" class="btn">Hörübung: versteckte Verstimmung</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="midi" class="btn">MIDI-Controller verbinden</button>
+    <button id="learn" class="btn toggle" aria-pressed="false">Regler zuordnen</button>
+  </div>
+  <p id="status" class="status" aria-live="polite">Leertaste startet und stoppt. Doppelklick auf einen Regler setzt ihn zurück. Pfeiltasten verstellen fein (mit Umschalt gröber).</p>
+
+  <details class="help">
+    <summary>Kurzanleitung und Richtwerte</summary>
+    <p>Alle Töne sind <strong>klingend</strong> notiert. Die Intonationsregler zeigen die Abweichung von der gleichstufigen Stimmung in Cent. Unter jeder Stimme steht, welches reine Intervall sie zur tiefsten Stimme bildet, wie weit sie davon entfernt ist und wie schnell der Akkord an dieser Stelle schwebt.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Intervall zum Grundton</th><th>Verhältnis</th><th>Korrektur gegenüber gleichstufig</th></tr></thead>
+      <tbody>
+        <tr><td>Quinte</td><td>3:2</td><td>+2 ct</td></tr>
+        <tr><td>Große Terz</td><td>5:4</td><td>−14 ct</td></tr>
+        <tr><td>Kleine Terz</td><td>6:5</td><td>+16 ct</td></tr>
+        <tr><td>Große Sexte</td><td>5:3</td><td>−16 ct</td></tr>
+        <tr><td>Kleine Septime (Naturseptime)</td><td>7:4</td><td>−31 ct</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li>Schwebungen hört man mit obertonreichen Klängen (Orgel, Blech) deutlich, mit Sinus kaum. Für Intonationsübungen daher Orgel oder Blech wählen.</li>
+      <li>Balance-Experiment: Grundton lauter, Quinte etwas leiser, Terz deutlich zurücknehmen. Dann dieselbe Terz lauter drehen und hören, wie empfindlich ihre Intonation dadurch wird.</li>
+      <li>„Rein stimmen“ ist eine Referenz, kein Dogma. Die −31 ct der Naturseptime klingen im Dominantseptakkord ruhig, wirken melodisch aber oft zu tief.</li>
+      <li>MIDI: Standardbelegung für Controller mit 8 Fadern (z. B. Korg nanoKONTROL2): CC 0–3 steuern die Dynamik, CC 4–7 die Intonation. Mit „Regler zuordnen“ lässt sich jede Belegung anlernen. Web-MIDI läuft in Chrome und Edge, nicht in Safari.</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+(function(){
+const KEY='stimmpult-v1';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const dbAmp=db=>Math.pow(10,db/20);
+const fmt=(n,d=1)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtS=(n,d=1)=>{const r=Math.round(n*Math.pow(10,d))/Math.pow(10,d);const s=fmt(Math.abs(r),d);return (r>0?'+':r<0?'−':'±')+s;};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+const NAMES=['c','cis','d','es','e','f','fis','g','as','a','b','h'];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function noteName(m){const n=NAMES[m%12];const o=Math.floor(m/12)-1;
+  if(o<=1)return cap(n)+(o===1?'₁':'₂'); if(o===2)return cap(n); if(o===3)return n; return n+['¹','²','³','⁴'][o-4];}
+
+const CHORDS={
+  'dur-weit':{l:'Dur, weite Lage (1–5–8–10)',iv:[0,7,12,16]},
+  'dur-eng':{l:'Dur, enge Lage (1–3–5–8)',iv:[0,4,7,12]},
+  'moll-weit':{l:'Moll, weite Lage (1–5–8–♭10)',iv:[0,7,12,15]},
+  'moll-eng':{l:'Moll, enge Lage (1–♭3–5–8)',iv:[0,3,7,12]},
+  'dom7':{l:'Dominantseptakkord (1–3–5–♭7)',iv:[0,4,7,10]},
+  'sus4':{l:'Quartvorhalt (1–4–5–8)',iv:[0,5,7,12]},
+  'leer':{l:'Leere Quinte (1–5–8–12)',iv:[0,7,12,19]},
+  'dur3':{l:'Dur-Dreiklang, 3 Töne',iv:[0,4,7,null]},
+  'moll3':{l:'Moll-Dreiklang, 3 Töne',iv:[0,3,7,null]}
+};
+const DEV=[0,11.73,3.91,15.64,-13.69,-1.96,-9.78,1.96,13.69,-15.64,-31.17,-11.73];
+const JUST=[
+  {c:0,p:1,q:1,n:'Prime'},{c:111.73,p:16,q:15,n:'kleine Sekunde'},{c:203.91,p:9,q:8,n:'große Sekunde'},
+  {c:315.64,p:6,q:5,n:'kleine Terz'},{c:386.31,p:5,q:4,n:'große Terz'},{c:498.04,p:4,q:3,n:'Quarte'},
+  {c:590.22,p:45,q:32,n:'Tritonus'},{c:701.96,p:3,q:2,n:'Quinte'},{c:813.69,p:8,q:5,n:'kleine Sexte'},
+  {c:884.36,p:5,q:3,n:'große Sexte'},{c:968.83,p:7,q:4,n:'Naturseptime'},{c:996.09,p:16,q:9,n:'kleine Septime'},
+  {c:1088.27,p:15,q:8,n:'große Septime'}
+];
+const TIMBRES={
+  orgel:{l:'Orgel (Prinzipal)',h:[0,1,.55,.35,.28,.16,.12,.06,.08]},
+  blech:{l:'Blechartig (obertonreich)',h:[0,1,.95,.8,.7,.6,.5,.42,.36,.3,.25,.2,.16,.12]},
+  floete:{l:'Flöte (obertonarm)',h:[0,1,.15,.05]},
+  sinus:{l:'Sinus (kaum Schwebungen)',h:[0,1]}
+};
+
+const DEF={ref:442,timbre:'orgel',master:-6,root:46,chord:'dur-weit',
+  voices:[46,53,58,62].map(m=>({midi:m,vol:-6,cents:0,on:true}))};
+let state=null;
+try{state=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!state||!Array.isArray(state.voices)||state.voices.length!==4)state=JSON.parse(JSON.stringify(DEF));
+let midiMap=null;
+try{midiMap=JSON.parse(localStorage.getItem(KEY+'-midi'));}catch(e){}
+if(!midiMap)midiMap={0:'v0',1:'v1',2:'v2',3:'v3',4:'c0',5:'c1',6:'c2',7:'c3'};
+const solo=[false,false,false,false];
+const hidden=[0,0,0,0];
+let quiz=null;
+
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(KEY+'-midi',JSON.stringify(midiMap));}catch(e){}},300);}
+function status(t,hot){const s=$('#status');s.textContent=t;s.classList.toggle('hot',!!hot);}
+
+/* ---------- Audio ---------- */
+let ctx=null,master=null,playing=false;let nodes=[];
+let wake=null;
+async function keepAwake(on){try{if(on&&'wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null;});}
+  else if(!on&&wake){await wake.release();wake=null;}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&playing)keepAwake(true);});
+function wave(t){const h=TIMBRES[t].h;return ctx.createPeriodicWave(new Float32Array(h.length),new Float32Array(h));}
+function eff(i){const v=state.voices[i];return v.midi*100+v.cents+hidden[i];}
+function freq(i){return state.ref*Math.pow(2,(eff(i)-6900)/1200);}
+function audible(i){const any=solo.some(Boolean);const v=state.voices[i];return v.on&&v.vol>-40&&(!any||solo[i]);}
+function start(){
+  if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);}
+  if(ctx.state==='suspended')ctx.resume();
+  const now=ctx.currentTime;const w=wave(state.timbre);
+  nodes=state.voices.map((v,i)=>{const o=ctx.createOscillator();o.setPeriodicWave(w);o.frequency.value=freq(i);
+    const g=ctx.createGain();g.gain.value=0;o.connect(g).connect(master);o.start(now);return{o,g};});
+  master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(dbAmp(state.master),now,0.08);
+  playing=true;updateAudio();keepAwake(true);
+  const b=$('#play');b.textContent='■ Stoppen';b.setAttribute('aria-pressed','true');
+}
+function stop(){
+  if(!ctx)return;const now=ctx.currentTime;
+  nodes.forEach(n=>{n.g.gain.setTargetAtTime(0,now,0.06);n.o.stop(now+0.5);});
+  nodes=[];playing=false;keepAwake(false);
+  const b=$('#play');b.textContent='▶ Starten';b.setAttribute('aria-pressed','false');
+}
+function updateAudio(){
+  if(!playing)return;const now=ctx.currentTime;
+  master.gain.setTargetAtTime(dbAmp(state.master),now,0.03);
+  nodes.forEach((n,i)=>{n.o.frequency.setTargetAtTime(freq(i),now,0.012);
+    n.g.gain.setTargetAtTime(audible(i)?dbAmp(state.voices[i].vol)*0.2:0,now,0.03);});
+}
+
+/* ---------- Fader ---------- */
+let learn=false,learnTarget=null;
+function Fader(el,out,o){
+  el.setAttribute('role','slider');el.tabIndex=0;el.setAttribute('aria-label',o.label);
+  el.setAttribute('aria-valuemin',o.min);el.setAttribute('aria-valuemax',o.max);
+  el.innerHTML='<div class="track"></div><div class="scale"></div><div class="cap"></div>';
+  const pct=v=>(v-o.min)/(o.max-o.min);
+  const sc=el.querySelector('.scale');
+  o.ticks.forEach(t=>{const d=document.createElement('div');d.className='tick'+(t.zero?' zero':'');d.style.bottom=(pct(t.v)*100)+'%';sc.appendChild(d);
+    const l=document.createElement('div');l.className='tl';l.textContent=t.l;l.style.bottom=(pct(t.v)*100)+'%';sc.appendChild(l);});
+  const H=()=>Math.max(1,el.clientHeight-28);
+  function setV(v,round){if(round)v=Math.round(v/o.step)*o.step;o.set(clamp(v,o.min,o.max));}
+  let drag=null;
+  el.addEventListener('pointerdown',e=>{
+    if(learn){learnTarget=el.dataset.target;document.querySelectorAll('.fader.learning').forEach(f=>f.classList.remove('learning'));el.classList.add('learning');
+      status('Jetzt den gewünschten Regler am MIDI-Controller bewegen.',true);e.preventDefault();return;}
+    el.focus();try{el.setPointerCapture(e.pointerId);}catch(_){}
+    if(!e.target.closest('.cap')){const r=el.getBoundingClientRect();const p=1-(e.clientY-r.top-14)/H();setV(o.min+clamp(p,0,1)*(o.max-o.min),true);}
+    drag={y:e.clientY,v:o.get()};e.preventDefault();
+  });
+  el.addEventListener('pointermove',e=>{if(!drag)return;setV(drag.v+(drag.y-e.clientY)/H()*(o.max-o.min),true);});
+  const end=()=>{drag=null;};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('dblclick',()=>setV(o.def,false));
+  el.addEventListener('keydown',e=>{
+    const k=e.shiftKey?o.kstep*5:o.kstep;let v=o.get(),h=true;
+    if(e.key==='ArrowUp'||e.key==='ArrowRight')v+=k;
+    else if(e.key==='ArrowDown'||e.key==='ArrowLeft')v-=k;
+    else if(e.key==='PageUp')v+=o.kstep*10;else if(e.key==='PageDown')v-=o.kstep*10;
+    else if(e.key==='Home')v=o.max;else if(e.key==='End')v=o.min;
+    else if(e.key==='0'||e.key==='Delete')v=o.def;else h=false;
+    if(h){e.preventDefault();setV(v,false);}
+  });
+  return{render(){const v=o.get();el.style.setProperty('--p',pct(v));el.setAttribute('aria-valuenow',v);const t=o.text(v);el.setAttribute('aria-valuetext',t);out.textContent=t;}};
+}
+
+/* ---------- Strips ---------- */
+const con=$('#console');const strips=[];
+const NOTE_OPTS=(()=>{let h='';for(let m=36;m<=84;m++)h+=`<option value="${m}">${noteName(m)}</option>`;return h;})();
+state.voices.forEach((v,i)=>{
+  const s=document.createElement('section');s.className='strip';s.style.setProperty('--vc',`var(--v${i+1})`);
+  s.innerHTML=`<div class="shead"><h2>Stimme ${i+1}</h2><div class="sbtns"><button class="sb on" aria-label="Stimme ${i+1} an oder aus"></button><button class="sb solo" aria-label="Stimme ${i+1} solo">Solo</button></div></div>
+  <label class="vh" for="note${i}">Ton Stimme ${i+1}</label><select id="note${i}" class="note">${NOTE_OPTS}</select>
+  <div class="faders">
+    <div class="fcol"><span class="flabel">Dynamik</span><div class="fader" data-target="v${i}"></div><output class="ro rv"></output></div>
+    <div class="fcol"><span class="flabel">Intonation</span><div class="fader" data-target="c${i}"></div><output class="ro rc"></output></div>
+  </div>
+  <div class="fine" aria-label="Intonation fein"><button class="sb" data-d="-1" aria-label="1 Cent tiefer">−1</button><button class="sb" data-d="0" aria-label="Intonation auf 0">0</button><button class="sb" data-d="1" aria-label="1 Cent höher">+1</button></div>
+  <div class="info"><div class="iv"></div><div class="dev"></div><div class="beat"></div><div class="hz"></div></div>`;
+  con.appendChild(s);
+  const st={s,sel:s.querySelector('.note'),onoff:s.querySelector('.on'),soloBtn:s.querySelector('.solo'),
+    iv:s.querySelector('.iv'),dev:s.querySelector('.dev'),beat:s.querySelector('.beat'),hz:s.querySelector('.hz')};
+  const fs=s.querySelectorAll('.fader');
+  st.fv=Fader(fs[0],s.querySelector('.rv'),{label:`Dynamik Stimme ${i+1}`,min:-40,max:0,step:.5,kstep:1,def:-6,
+    get:()=>state.voices[i].vol,set:x=>{state.voices[i].vol=x;refresh();},
+    text:x=>x<=-40?'aus':fmt(x)+' dB',ticks:[{v:0,l:'0'},{v:-10,l:'−10'},{v:-20,l:'−20'},{v:-30,l:'−30'},{v:-40,l:'aus'}]});
+  st.fc=Fader(fs[1],s.querySelector('.rc'),{label:`Intonation Stimme ${i+1}`,min:-50,max:50,step:.5,kstep:.5,def:0,
+    get:()=>state.voices[i].cents,set:x=>{state.voices[i].cents=x;refresh();},
+    text:x=>fmtS(x)+' ct',ticks:[{v:50,l:'+50'},{v:25,l:'+25'},{v:0,l:'0',zero:true},{v:-25,l:'−25'},{v:-50,l:'−50'}]});
+  st.sel.onchange=()=>{cancelQuiz();state.voices[i].midi=+st.sel.value;refresh();};
+  st.onoff.onclick=()=>{state.voices[i].on=!state.voices[i].on;refresh();};
+  st.soloBtn.onclick=()=>{solo[i]=!solo[i];refresh();};
+  s.querySelectorAll('.fine .sb').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;state.voices[i].cents=d===0?0:clamp(Math.round((state.voices[i].cents+d)*10)/10,-50,50);refresh();});
+  strips.push(st);
+});
+
+/* ---------- Analyse ---------- */
+function analyze(){
+  const act=[0,1,2,3].filter(i=>state.voices[i].on);
+  const low=act.length?act.reduce((a,b)=>eff(b)<eff(a)?b:a):-1;
+  strips.forEach((st,i)=>{
+    const v=state.voices[i];st.hz.textContent=fmt(freq(i),1)+' Hz';st.dev.className='dev';
+    if(!v.on){st.iv.textContent='stumm';st.dev.textContent='';st.beat.textContent='';return;}
+    if(i===low){st.iv.textContent='Bezugston';st.dev.textContent='tiefste Stimme';st.beat.textContent='';return;}
+    const ic=eff(i)-eff(low);let best=null;
+    for(let o=0;o<=4;o++)for(const e of JUST){const d=ic-(e.c+1200*o);if(!best||Math.abs(d)<Math.abs(best.d))best={e,o,d};}
+    let p=best.e.p*Math.pow(2,best.o),q=best.e.q;const g=gcd(p,q);p/=g;q/=g;
+    const name=best.e.c===0?(best.o===0?'Prime':best.o===1?'Oktave':best.o===2?'Doppeloktave':best.o+' Oktaven'):best.e.n+(best.o?` +${best.o} Okt.`:'');
+    st.iv.textContent=`${name} ${p}:${q}`;
+    const ad=Math.abs(best.d);
+    st.dev.textContent=ad<0.05?'exakt rein':`${fmtS(best.d)} ct zu rein`;
+    st.dev.className='dev '+(ad<=3?'ok':ad<=10?'mid':'far');
+    if(p<=8){const b=Math.abs(freq(low)*p-freq(i)*q);st.beat.textContent=b<0.05?'schwebungsfrei':b>25?'rau, über 25 Schwebungen/s':`Schwebung ≈ ${fmt(b)}/s`;}
+    else st.beat.textContent='';
+  });
+}
+
+function refresh(){
+  strips.forEach((st,i)=>{const v=state.voices[i];st.sel.value=v.midi;
+    st.onoff.setAttribute('aria-pressed',v.on);st.onoff.textContent=v.on?'An':'Aus';
+    st.soloBtn.setAttribute('aria-pressed',solo[i]);
+    st.s.classList.toggle('muted',!audible(i));
+    st.fv.render();st.fc.render();});
+  $('#masterOut').textContent=fmt(state.master,0)+' dB';$('#master').value=state.master;
+  analyze();updateAudio();save();
+}
+
+/* ---------- Bedienfeld oben ---------- */
+const tSel=$('#timbre');Object.entries(TIMBRES).forEach(([k,t])=>tSel.add(new Option(t.l,k)));tSel.value=state.timbre;
+tSel.onchange=()=>{state.timbre=tSel.value;if(playing){const w=wave(state.timbre);nodes.forEach(n=>n.o.setPeriodicWave(w));}save();};
+const rSel=$('#ref');[438,439,440,441,442,443,444].forEach(f=>rSel.add(new Option(f+' Hz',f)));rSel.value=state.ref;
+rSel.onchange=()=>{state.ref=+rSel.value;refresh();};
+$('#master').oninput=e=>{state.master=+e.target.value;refresh();};
+const rootSel=$('#root');for(let m=36;m<=60;m++)rootSel.add(new Option(noteName(m),m));rootSel.value=state.root;
+rootSel.onchange=()=>{state.root=+rootSel.value;save();};
+const cSel=$('#chord');Object.entries(CHORDS).forEach(([k,c])=>cSel.add(new Option(c.l,k)));cSel.value=state.chord;
+cSel.onchange=()=>{state.chord=cSel.value;save();};
+$('#setChord').onclick=()=>{cancelQuiz();const c=CHORDS[state.chord];
+  c.iv.forEach((iv,i)=>{const v=state.voices[i];if(iv===null){v.on=false;}else{v.on=true;v.midi=clamp(state.root+iv,36,84);v.cents=0;}});
+  refresh();status(`${noteName(state.root)}: ${c.l}, gleichstufig gestimmt.`);};
+$('#equal').onclick=()=>{cancelQuiz();state.voices.forEach(v=>v.cents=0);refresh();status('Alle Stimmen gleichstufig (0 ct).');};
+$('#just').onclick=()=>{cancelQuiz();const act=[0,1,2,3].filter(i=>state.voices[i].on);if(act.length<2){status('Mindestens zwei Stimmen einschalten.');return;}
+  const low=act.reduce((a,b)=>eff(b)<eff(a)?b:a);const lv=state.voices[low];
+  act.forEach(i=>{if(i===low)return;const v=state.voices[i];const cls=(((v.midi-lv.midi)%12)+12)%12;v.cents=clamp(Math.round((lv.cents+DEV[cls])*10)/10,-50,50);});
+  refresh();status('Rein gestimmt zur tiefsten Stimme (große Terz −14, kleine Terz +16, Quinte +2, kleine Septime −31 ct).');};
+$('#play').onclick=()=>playing?stop():start();
+window.stimmpultStop=()=>{if(playing)stop();};
+document.addEventListener('keydown',e=>{if(e.code!=='Space')return;const t=e.target.tagName;if(['SELECT','INPUT','BUTTON','TEXTAREA','SUMMARY'].includes(t))return;e.preventDefault();playing?stop():start();});
+
+/* ---------- Hörübung ---------- */
+function cancelQuiz(){if(!quiz)return;hidden[quiz.voice]=0;quiz=null;document.body.classList.remove('quiz');$('#quiz').textContent='Hörübung: versteckte Verstimmung';}
+$('#quiz').onclick=()=>{
+  if(!quiz){
+    const act=[0,1,2,3].filter(i=>state.voices[i].on);if(act.length<2){status('Für die Hörübung mindestens zwei Stimmen einschalten.');return;}
+    const low=act.reduce((a,b)=>eff(b)<eff(a)?b:a);const cand=act.filter(i=>i!==low);
+    const voice=cand[Math.floor(Math.random()*cand.length)];
+    const off=Math.round((10+Math.random()*15)*2)/2*(Math.random()<.5?-1:1);
+    quiz={voice,off,start:state.voices[voice].cents,starts:state.voices.map(v=>v.cents)};hidden[voice]=off;
+    document.body.classList.add('quiz');$('#quiz').textContent='Auflösen';
+    if(!playing)start();refresh();
+    status('Eine Stimme (nicht die tiefste) ist verdeckt verstimmt. Finde sie und korrigiere sie mit ihrem Intonationsregler, dann „Auflösen“.',true);
+  }else{
+    const i=quiz.voice,off=quiz.off,v=state.voices[i];const corr=v.cents-quiz.start;const rest=corr+quiz.off;
+    const others=state.voices.some((w,j)=>j!==i&&Math.abs(w.cents-quiz.starts[j])>0.01);
+    const verdict=Math.abs(rest)<=3?'sehr genau':Math.abs(rest)<=8?'nah dran':'noch deutlich daneben';
+    v.cents=clamp(v.cents+quiz.off,-50,50);hidden[i]=0;quiz=null;document.body.classList.remove('quiz');$('#quiz').textContent='Hörübung: versteckte Verstimmung';
+    refresh();
+    status(`Stimme ${i+1} war um ${fmtS(off)} ct verstimmt. Deine Korrektur an Stimme ${i+1}: ${fmtS(corr)} ct. Restabweichung: ${fmtS(rest)} ct, ${verdict}.`+(others?' Achtung: Du hast auch andere Stimmen verändert.':''),true);
+  }
+};
+
+/* ---------- MIDI ---------- */
+function onMidi(e){
+  const d=e.data;if(!d||d.length<3||(d[0]&0xF0)!==0xB0)return;const cc=d[1],val=d[2];
+  if(learn&&learnTarget){for(const k in midiMap)if(midiMap[k]===learnTarget)delete midiMap[k];midiMap[cc]=learnTarget;
+    const t=learnTarget;learnTarget=null;document.querySelectorAll('.fader.learning').forEach(f=>f.classList.remove('learning'));
+    status(`CC ${cc} steuert jetzt ${t[0]==='v'?'Dynamik':'Intonation'} von Stimme ${+t[1]+1}. Nächsten Regler anklicken oder „Regler zuordnen“ beenden.`,true);save();return;}
+  const t=midiMap[cc];if(!t)return;const i=+t[1];
+  if(t[0]==='v')state.voices[i].vol=Math.round((-40+val/127*40)*2)/2;
+  else state.voices[i].cents=Math.round((-50+val/127*100)*2)/2;
+  refresh();
+}
+$('#midi').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){status('Dieser Browser unterstützt kein Web-MIDI. Bitte Chrome oder Edge verwenden.',true);return;}
+  try{const acc=await navigator.requestMIDIAccess();
+    const bind=()=>{let n=0;acc.inputs.forEach(inp=>{inp.onmidimessage=onMidi;n++;});
+      status(n?`${n} MIDI-Eingang verbunden. Fader 1–4: Dynamik, Fader 5–8: Intonation (CC 0–7).`:'Kein MIDI-Gerät gefunden. Controller anschließen und erneut verbinden.',true);};
+    bind();acc.onstatechange=bind;
+  }catch(err){status('MIDI-Zugriff wurde blockiert. In einer eingebetteten Vorschau kann das passieren: Seite in einem eigenen Tab öffnen und erneut verbinden.',true);}
+};
+$('#learn').onclick=()=>{learn=!learn;learnTarget=null;document.body.classList.toggle('learn',learn);$('#learn').setAttribute('aria-pressed',learn);
+  document.querySelectorAll('.fader.learning').forEach(f=>f.classList.remove('learning'));
+  status(learn?'Zuordnen: einen Regler im Pult anklicken, dann den Hardware-Regler bewegen.':'Zuordnung beendet.',learn);};
+
+refresh();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+})();
+</script>
+</body>
+</html>
